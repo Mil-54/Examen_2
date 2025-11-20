@@ -105,25 +105,50 @@ class SigmoidDashboardView(APIView):
                 .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: inline-block; }
                 input[type=range] { width: 300px; margin: 20px 0; }
                 .bias-val { color: #007bff; font-weight: bold; font-size: 1.2em; }
+                /* Añadimos una clase para indicar carga */
+                .loading { opacity: 0.5; }
             </style>
         </head>
         <body>
             <div class="card">
                 <h2>Entrenando la Neurona (Bias)</h2>
-                <p>Tu objetivo: Mueve el slider hasta que la línea verde separe los puntos rojos de los azules.</p>
+                <p>Mueve el slider y <b>suéltalo</b> para actualizar la gráfica.</p>
                 
                 <label>Bias Actual: <span id="biasVal" class="bias-val">0</span></label><br>
-                <input type="range" id="biasSlider" min="-8" max="8" step="0.2" value="0" oninput="updatePlot()">
+                
+                <input type="range" id="biasSlider" min="-8" max="8" step="0.5" value="0" onchange="updatePlot()" oninput="updateTextOnly()">
                 
                 <br>
                 <img id="sigmoidImg" src="/api/sigmoid-plot/?bias=0" width="700">
+                <p id="statusText" style="font-size:0.8em; color:gray;">Listo.</p>
             </div>
 
             <script>
-                function updatePlot() {
+                // Función ligera: Solo actualiza el número mientras mueves
+                function updateTextOnly() {
                     const bias = document.getElementById('biasSlider').value;
                     document.getElementById('biasVal').innerText = bias;
-                    document.getElementById('sigmoidImg').src = `/api/sigmoid-plot/?bias=${bias}`;
+                }
+
+                // Función pesada: Pide la imagen al servidor cuando sueltas el slider
+                function updatePlot() {
+                    const bias = document.getElementById('biasSlider').value;
+                    const img = document.getElementById('sigmoidImg');
+                    const status = document.getElementById('statusText');
+                    
+                    // Efecto visual de carga
+                    img.classList.add('loading');
+                    status.innerText = "Procesando imagen en el servidor...";
+
+                    // CAMBIO 2: Agregamos &t=tiempo para evitar que el navegador guarde caché
+                    const timestamp = new Date().getTime();
+                    img.src = `/api/sigmoid-plot/?bias=${bias}&t=${timestamp}`;
+                    
+                    // Cuando la imagen termine de cargar, quitamos el efecto
+                    img.onload = function() {
+                        img.classList.remove('loading');
+                        status.innerText = "Gráfica actualizada.";
+                    }
                 }
             </script>
         </body>
